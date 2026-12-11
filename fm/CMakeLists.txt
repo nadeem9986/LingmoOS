@@ -207,8 +207,10 @@ add_executable(lingmo-filemanager
 target_link_libraries(lingmo-filemanager PRIVATE fm-ui)
 install(TARGETS lingmo-filemanager RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 configure_file(data/org.lingmo.FileManager1.service.in org.lingmo.FileManager1.service @ONLY)
+configure_file(data/org.lingmo.FileManager.service.in org.lingmo.FileManager.service @ONLY)
 configure_file(data/org.lingmo.FilePreview.service.in org.lingmo.FilePreview.service @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.lingmo.FileManager1.service
+              ${CMAKE_CURRENT_BINARY_DIR}/org.lingmo.FileManager.service
               ${CMAKE_CURRENT_BINARY_DIR}/org.lingmo.FilePreview.service
         DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
 install(FILES data/60-lingmo-filemanager.rules DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/rules.d)
