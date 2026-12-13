@@ -21,6 +21,17 @@ firmware-b43-installer
 xserver-xorg-input-all
 xserver-xorg-video-all
 
+##
+## Xwayland is the session's X11 compatibility server, and x11-xserver-utils
+## brings xhost and xset. With --apt-recommends false nothing pulls them in,
+## and a Qt program that cannot reach the Wayland socket then falls back to
+## xcb with no X server to talk to: that is the "could not load the Qt platform
+## plugin xcb" failure, and it hits Calamares, which runs as root and has no
+## access to the user's Wayland socket.
+##
+xwayland
+x11-xserver-utils
+
 
 ## linux-firmware
 #if ARCHITECTURES i386 amd64
