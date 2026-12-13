@@ -1,9 +1,9 @@
 #!/bin/sh
 # 20-make-layer-images.binary —— 把单一 filesystem.squashfs 拆成多个 *.img 层
 #
-# ★ 默认关闭：只有 LINGMO_LAYERED_ROOTFS=yes 时才执行。
-#   在引导参数（live-media-path= / module=）与 Calamares 配置同步完成之前保持关闭，
-#   现有 ISO 构建行为完全不变。
+# ★ 默认开启，与 build.sh 的 export LINGMO_LAYERED_ROOTFS="${LINGMO_LAYERED_ROOTFS:-yes}"
+#   和 README 的环境变量表一致。只有显式置 LINGMO_LAYERED_ROOTFS=no 才退回单个
+#   filesystem.squashfs；那种镜像不能用来安装（Calamares 的 unpackfs 需要下面的分层 .img）。
 #
 # 执行环境（由 live-build 的 binary_hooks 决定）：
 #   - CWD = binary/            ⇒ 层目录 ./${LB_LIVE_DIR}，chroot ../chroot
@@ -18,8 +18,9 @@
 
 set -e
 
-if [ "${LINGMO_LAYERED_ROOTFS:-no}" != "yes" ]; then
-    echo "I: LINGMO_LAYERED_ROOTFS != yes ⇒ 跳过分层（保持单个 filesystem.squashfs）"
+if [ "${LINGMO_LAYERED_ROOTFS:-yes}" != "yes" ]; then
+    echo "W: LINGMO_LAYERED_ROOTFS != yes ⇒ 跳过分层，介质里只有单个 filesystem.squashfs" >&2
+    echo "W: 该镜像无法安装：引导参数带 module=${LINGMO_LAYER_MODULE:-core}，Calamares 的 unpackfs 需要 ${LB_LIVE_DIR:-core.lm}/ 下的分层 .img" >&2
     exit 0
 fi
 
