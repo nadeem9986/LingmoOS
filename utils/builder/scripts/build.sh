@@ -5,7 +5,7 @@ set -e
 # Use return code for any command errors in part of a pipe
 set -o pipefail # Bashism
 
-source ../tools/build_version.sh
+source "$(dirname "$0")/../tools/build_version.sh"
 
 # Lingmo's default values
 LINGMO_DIST="trixie"
@@ -66,7 +66,7 @@ target_image_name() {
     if [ "$LINGMO_VARIANT" = "default" ]; then
       echo "${TARGET_SUBDIR:+$TARGET_SUBDIR/}lingmoOS-$LINGMO_SYS_VERSION-$LINGMO_VERTYPE-$LINGMO_BUILD_VER-desktop-$LINGMO_ARCH.$IMAGE_EXT"
     else
-      echo "${TARGET_SUBDIR:+$TARGET_SUBDIR/}lingmoOS-$LINGMO_SYS_VERSION-$LINGMO_VERTYPE$LINGMO_BUILD_VER-desktop-$LINGMO_ARCH.$IMAGE_EXT"
+      echo "${TARGET_SUBDIR:+$TARGET_SUBDIR/}lingmoOS-$LINGMO_SYS_VERSION-$LINGMO_VERTYPE-$LINGMO_BUILD_VER-desktop-$LINGMO_ARCH.$IMAGE_EXT"
     fi
   else
     if [ "$LINGMO_VARIANT" = "default" ]; then
@@ -75,6 +75,28 @@ target_image_name() {
       echo "${TARGET_SUBDIR:+$TARGET_SUBDIR/}lingmoOS-$LINGMO_VERSION-installer-$LINGMO_VARIANT-$LINGMO_ARCH.$IMAGE_EXT"
     fi
   fi
+}
+
+# A variant is a lingmo-config/<kind>-<name>/ directory, or a one-line pointer
+# file naming the directory it stands for (variant-default is such a pointer).
+# Both spellings resolve to a real configuration directory, and an unknown
+# variant stops the build instead of only printing a line.
+variant_config_dir() {
+  local kind=$1 name=$2 root target
+  root="$(dirname "$0")/lingmo-config"
+  if [ -d "$root/$kind-$name" ]; then
+    echo "$kind-$name"
+    return 0
+  fi
+  if [ -f "$root/$kind-$name" ]; then
+    target=$(head -n 1 "$root/$kind-$name" | tr -d '[:space:]')
+    if [ -n "$target" ] && [ -d "$root/$target" ]; then
+      echo "$target"
+      return 0
+    fi
+    echo "ERROR: $root/$kind-$name points at '$target', which is not a configuration directory" >&2
+  fi
+  return 1
 }
 
 target_build_log() {
@@ -147,8 +169,13 @@ print_help() {
   exit 0
 }
 
-# Allowed command line options
-. $(dirname $0)/.getopt.sh
+# Allowed command line options. .getopt.sh lives in the repository root, one
+# level above scripts/, so a checkout can run build.sh from any directory.
+if [ ! -r "$(dirname "$0")/../.getopt.sh" ]; then
+  echo "ERROR: cannot read $(dirname "$0")/../.getopt.sh" >&2
+  exit 1
+fi
+. "$(dirname "$0")/../.getopt.sh"
 
 BUILD_LOG="$(pwd)/build.log"
 debug "BUILD_LOG: $BUILD_LOG"
@@ -251,8 +278,18 @@ if [ "$HOST_ARCH" != "$LINGMO_ARCH" ] && [ "$IMAGE_TYPE" != "installer" ]; then
   esac
 fi
 
-# Build parameters for lb config
-LINGMO_CONFIG_OPTS="--distribution $LINGMO_DIST -- --variant $LINGMO_VARIANT"
+# Build parameters for lb config. The variant is resolved first so a pointer
+# file reaches auto/config as the directory it stands for.
+case "$IMAGE_TYPE" in
+installer) variant_kind=installer ;;
+*) variant_kind=variant ;;
+esac
+if ! LINGMO_CONFIG_VARIANT=$(variant_config_dir "$variant_kind" "$LINGMO_VARIANT"); then
+  echo "ERROR: Unknown variant of Lingmo $IMAGE_TYPE configuration: $LINGMO_VARIANT" >&2
+  exit 1
+fi
+debug "LINGMO_CONFIG_VARIANT: $LINGMO_CONFIG_VARIANT"
+LINGMO_CONFIG_OPTS="--distribution $LINGMO_DIST -- --variant $LINGMO_CONFIG_VARIANT"
 
 # Lingmo：介质内目录名（live-build 侧读 LB_LIVE_DIR；默认 live）
 # 注意 live-boot 侧要配套 live-media-path=${LB_LIVE_DIR}（见 auto/config 的 --bootappend-live）
@@ -286,8 +323,9 @@ fi
 debug "IMAGE_TYPE: $IMAGE_TYPE"
 case "$IMAGE_TYPE" in
 live)
-  if [ ! -d "$(dirname $0)/lingmo-config/variant-$LINGMO_VARIANT" ]; then
+  if [ ! -d "$(dirname $0)/lingmo-config/$LINGMO_CONFIG_VARIANT" ]; then
     echo "ERROR: Unknown variant of Lingmo live configuration: $LINGMO_VARIANT" >&2
+    exit 1
   fi
 
   ver_live_build=$(dpkg-query -f '${Version}' -W live-build)
@@ -305,8 +343,9 @@ live)
   debug "ver_debootstrap: $ver_debootstrap"
   ;;
 installer)
-  if [ ! -d "$(dirname $0)/lingmo-config/installer-$LINGMO_VARIANT" ]; then
+  if [ ! -d "$(dirname $0)/lingmo-config/$LINGMO_CONFIG_VARIANT" ]; then
     echo "ERROR: Unknown variant of Lingmo installer configuration: $LINGMO_VARIANT" >&2
+    exit 1
   fi
 
   ver_debian_cd=$(dpkg-query -f '${Version}' -W debian-cd)
