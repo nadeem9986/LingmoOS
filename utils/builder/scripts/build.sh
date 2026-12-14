@@ -289,7 +289,7 @@ if ! LINGMO_CONFIG_VARIANT=$(variant_config_dir "$variant_kind" "$LINGMO_VARIANT
   exit 1
 fi
 debug "LINGMO_CONFIG_VARIANT: $LINGMO_CONFIG_VARIANT"
-LINGMO_CONFIG_OPTS="--distribution $LINGMO_DIST -- --variant $LINGMO_CONFIG_VARIANT"
+LINGMO_CONFIG_OPTS="--distribution $LINGMO_DIST -- --variant ${LINGMO_CONFIG_VARIANT#variant-}"
 
 # Lingmo：介质内目录名（live-build 侧读 LB_LIVE_DIR；默认 live）
 # 注意 live-boot 侧要配套 live-media-path=${LB_LIVE_DIR}（见 auto/config 的 --bootappend-live）
