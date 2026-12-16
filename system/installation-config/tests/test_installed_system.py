@@ -9,6 +9,16 @@ import unittest
 import yaml
 
 SOURCE = Path(__file__).resolve().parents[1]
+# The installer repo sits next to the installer config in the flat builder
+# workspace, and under system/ with a different name in the monorepo.
+MONOREPO = {"lingmo-installer": "installation", "lingmo-installer-config": "installation-config"}
+
+def sibling(name):
+    """Return the sibling repo, in a flat workspace checkout or in the monorepo."""
+    for directory in (SOURCE.parent/name, SOURCE.parent/MONOREPO.get(name, name)):
+        if directory.is_dir():
+            return directory
+    raise FileNotFoundError(f"no sibling repo {name} next to {SOURCE}")
 final = runpy.run_path(str(SOURCE / "helpers/calamares-sources-final"))
 media = runpy.run_path(str(SOURCE / "helpers/calamares-sources-media"))
 
@@ -66,7 +76,9 @@ class InstalledSystem(unittest.TestCase):
         self.assertEqual(item["name[zh_CN]"],"常规安装")
         self.assertTrue((SOURCE/"calamares/branding/lingmo"/item["screenshot"]).exists())
         keys={key for key in item if key.startswith("name[")}
-        for catalog in (SOURCE.parent/"lingmo-installer/lang").glob("calamares_*.ts"):
+        catalogs=sorted((sibling("lingmo-installer")/"lang").glob("calamares_*.ts"))
+        self.assertTrue(catalogs,"no Calamares translation catalogs found")
+        for catalog in catalogs:
             lang=catalog.name[len("calamares_"):-len(".ts")]
             if lang=="ja-Hira":
                 continue
@@ -74,7 +86,7 @@ class InstalledSystem(unittest.TestCase):
             self.assertTrue(f"name[{lang}]" in keys or f"name[{base}]" in keys, lang)
 
     def test_installed_desktop_uses_initial_setup_session(self):
-        installer=SOURCE.parent/"lingmo-installer/src/modules/displaymanager/main.py"
+        installer=sibling("lingmo-installer")/"src/modules/displaymanager/main.py"
         tree=ast.parse(installer.read_text());klass=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="DMlingmodm")
         method=next(n for n in klass.body if isinstance(n,ast.FunctionDef) and n.name=="set_autologin")
         with tempfile.TemporaryDirectory() as tmp:
