@@ -28,9 +28,9 @@ for arch in ("amd64", "i386", "arm64"):
         subprocess.run(["bash", str(ROOT / "scripts/auto/config"), "--architectures", arch,
                         "--variant", "minimal"], cwd=work, env=env, check=True, stdout=subprocess.DEVNULL)
         args = json.loads((work / "lb-args.json").read_text())
-        if arch == "amd64":
-            assert args[args.index("--linux-flavours") + 1] == "6.18.62-lingmo"
-        elif arch == "i386":
+        # amd64 installs Debian's kernel meta package from the package lists, so
+        # auto/config does not pin a flavour there; i386 still needs 686-pae.
+        if arch == "i386":
             assert args[args.index("--linux-flavours") + 1] == "686-pae"
         else:
             assert "--linux-flavours" not in args
@@ -44,15 +44,20 @@ for arch in ("amd64", "i386", "arm64"):
                     enabled = True
                 elif enabled and line and not line.startswith("#"):
                     selected.append(line)
+        # The lists gate kernel packages on the target architecture, and the
+        # live-build #if ARCHITECTURES blocks must keep them out of other images.
         if arch == "amd64":
-            for package in ("linux-image-6.18.62-lingmo", "linux-headers-6.18.62-lingmo"):
+            for package in ("linux-image-amd64", "linux-headers-amd64", "gcc-14"):
                 assert package in selected, package
+            assert "linux-headers-686-pae" not in selected
+            assert "linux-headers-arm64" not in selected
+        elif arch == "i386":
+            assert "linux-headers-686-pae" in selected
             assert "linux-image-amd64" not in selected
-            assert "linux-headers-amd64" not in selected
         else:
-            assert "linux-image-6.18.62-lingmo" not in selected
-            assert "linux-headers-6.18.62-lingmo" not in selected
+            assert "linux-headers-arm64" in selected
+            assert "linux-image-amd64" not in selected
         for stage in ("chroot", "binary"):
             source = (work / f"config/archives/lingmo.list.{stage}").read_text()
-            assert "deb [arch=amd64] https://r2packages.lingmo.org stable main" in source
+            assert "deb https://r2packages.lingmo.org unstable main" in source
         print(f"{arch}: kernel config passed")
