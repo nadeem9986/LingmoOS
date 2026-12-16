@@ -509,6 +509,14 @@ esac
 set -e
 
 run_and_log mv -f $IMAGE_NAME $TARGET_DIR/$(target_image_name $LINGMO_ARCH)
+# Keep the manifest live-build writes next to the image: it is the only record of
+# which package versions went into this build.
+IMAGE_TARGET="$TARGET_DIR/$(target_image_name $LINGMO_ARCH)"
+for MANIFEST in live-image-$LINGMO_ARCH.packages live-image-$LINGMO_ARCH.contents; do
+  if [ -f "$MANIFEST" ]; then
+    run_and_log mv -f "$MANIFEST" "${IMAGE_TARGET%.iso}.${MANIFEST##*.}"
+  fi
+done
 run_and_log mv -f "$BUILD_LOG" $TARGET_DIR/$(target_build_log $LINGMO_ARCH)
 
 # debug "Stage 3/3 - Generating Verification File"
