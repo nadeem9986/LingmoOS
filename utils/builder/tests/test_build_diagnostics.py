@@ -39,4 +39,12 @@ class Diagnostics(unittest.TestCase):
         self.assertLess(workflow.index('sudo ./build.sh'),workflow.index('name: Collect failed build diagnostics'))
         self.assertIn('name: Upload failed build diagnostics\n        if: failure()',workflow)
 
+    def test_image_keeps_the_package_manifest(self):
+        # Without the manifest next to the ISO there is no record of which package
+        # versions a build contained.
+        build = (ROOT/'scripts/build.sh').read_text()
+        self.assertIn('live-image-$LINGMO_ARCH.packages', build)
+        self.assertIn('live-image-$LINGMO_ARCH.contents', build)
+
+
 if __name__ == '__main__': unittest.main()
