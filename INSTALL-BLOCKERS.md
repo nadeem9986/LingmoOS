@@ -62,6 +62,14 @@ install has been attempted, so nothing below is a claim about how an image behav
 - **Layer hook default** (`hooks/live/20-make-layer-images.binary`): the hook defaults to
   `LINGMO_LAYERED_ROOTFS=yes` like `build.sh` and the README, and an explicit `no` prints
   a warning that the image cannot be installed. Not run.
+- **The package manifest is kept with the image** (commit `2b46e031`, 2026-12-17). `build.sh`
+  moved only the ISO and the build log, so a built image carried no record of its own
+  contents. It now also moves `live-image-<arch>.packages` and `.contents` next to the
+  image, each only when it exists: live-build skips the manifest when the chroot
+  filesystem is `none` (armel and armhf here) and only writes `.contents` when the
+  checksums stage runs. Exercised the committed lines under `set -e` with both files,
+  one file, and neither. This is what makes a kernel or firmware claim checkable from
+  an image rather than from package lists.
 - **Package names resolve against the configured archives** (checked 2026-12-16). Every
   entry in `lingmo-config/*/package-lists/*.list.*` was compared with the amd64 package
   indexes of Debian trixie main/contrib/non-free/non-free-firmware and the Lingmo
