@@ -24,7 +24,7 @@ if [ "${LINGMO_LAYERED_ROOTFS:-yes}" != "yes" ]; then
     exit 0
 fi
 
-LIVE_DIR="${LB_LIVE_DIR:-live}"                 # 例：core.lm
+LIVE_DIR="${LB_LIVE_DIR:-core.lm}"             # 与 auto/config 的 live-media-path 和 unpackfs 的目录一致
 MODULE="${LINGMO_LAYER_MODULE:-core}"           # 例：core ⇒ core.module
 ORDER="system firmware kernel desktop lingmo apps vendor device misc"   # 前 → 后 = 优先级 低 → 高
 
