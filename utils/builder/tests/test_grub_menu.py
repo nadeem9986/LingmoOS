@@ -13,7 +13,9 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-MENU = ROOT / 'scripts/lingmo-config/common/bootloaders/grub-pc/grub.cfg'
+GRUB_DIR = ROOT / 'scripts/lingmo-config/common/bootloaders/grub-pc'
+MENU = GRUB_DIR / 'grub.cfg'
+MEMTEST = GRUB_DIR / 'memtest.cfg'
 
 # What binary_grub_cfg substitutes into ${_TARGET}/*.cfg, with the values a
 # lingmo-rolling amd64 build produces.
@@ -40,9 +42,9 @@ VALUES = {
 }
 
 
-def rendered(text=None):
-    """The menu after the build script's substitutions."""
-    text = MENU.read_text() if text is None else text
+def rendered(text=None, path=None):
+    """A menu file after the build script's substitutions."""
+    text = (path or MENU).read_text() if text is None else text
     for key, value in VALUES.items():
         text = text.replace('@%s@' % key, value)
     text = text.replace('//', '/')
@@ -100,6 +102,27 @@ class GrubMenu(unittest.TestCase):
         text = rendered()
         found = re.search(r'if (true|false); then\s*\nmenuentry \'Memory test\'', text)
         self.assertIsNotNone(found, 'the Memory test entry should sit under if @ENABLE_MEMTEST@')
+
+    def test_memtest_file_also_uses_one_operator_and_computed_paths(self):
+        # grub.cfg sources this file on PC, so its own condition has to be one
+        # GRUB can evaluate and its paths have to be the ones the build fills in.
+        text = rendered(path=MEMTEST)
+        for number, line in enumerate(text.splitlines(), 1):
+            stripped = line.strip()
+            if stripped.startswith('if ') or stripped.startswith('elif '):
+                words = re.split(r'\s+', stripped.split('; then')[0])
+                for operator in ('-a', '-o'):
+                    self.assertNotIn(operator, words,
+                                     f'memtest.cfg line {number}: GRUB if/[ takes one operator, not {operator}')
+        raw = MEMTEST.read_text()
+        self.assertIn('@MEMTEST_BIN@', raw, 'memtest.cfg should use the path the build computes')
+        for hardcoded in ('/boot/memtest', '/boot/memtest.bin', '/boot/memtest.efi'):
+            self.assertNotIn(hardcoded, text,
+                             f'memtest.cfg hardcodes {hardcoded}, but the live directory is configurable')
+        # The branches are exclusive at runtime: one of them is taken, the
+        # others are skipped, so the menu still shows a single memory entry.
+        self.assertEqual(text.count('elif '), 1,
+                         'the two PC memory branches should be exclusive with elif')
 
     def test_memtest_uses_the_computed_path(self):
         raw = MENU.read_text()
