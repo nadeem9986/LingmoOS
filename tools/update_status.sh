@@ -84,7 +84,14 @@ while getopts ":p:v:t:a:s:e:d:n:" opt; do
     # 更新配置文件
     if grep -q "^$CONFIG_KEY=" "$STATUS_FILE"; then
         # 如果配置项已存在，则更新其值
-        sed -i "s/^$CONFIG_KEY=.*/$CONFIG_KEY=$CONFIG_VALUE/" "$STATUS_FILE"
+        # sed 把值里的 & 当成“整个匹配”、把 / 当成分隔符：版本号里带上它们时，状态文件
+        # 会被写成 BUILD_VERSION=3.0.6BUILD_VERSION=3.0.5beta 这样的东西，或者 sed 直接
+        # 报错而脚本仍然打印“配置已更新”。先把值转义，再检查 sed 是否真的写成功。
+        ESCAPED_VALUE=$(printf '%s' "$CONFIG_VALUE" | sed -e 's/[\\/&]/\\&/g')
+        if ! sed -i "s/^$CONFIG_KEY=.*/$CONFIG_KEY=$ESCAPED_VALUE/" "$STATUS_FILE"; then
+            echo "错误: 无法写入 $CONFIG_KEY"
+            exit 1
+        fi
     else
         # 如果配置项不存在，则追加到文件
         echo "$CONFIG_KEY=$CONFIG_VALUE" >> "$STATUS_FILE"
