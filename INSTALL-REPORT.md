@@ -10,6 +10,29 @@ On 2026-12-11 the unstable 5.0 image (`lingmo-builder`, build of 14 November) wa
 written to a USB stick and booted on the OptiPlex 3050 Micro. It did not reach a
 usable desktop, and the machine has not been reinstalled since.
 
+## What changed in this tree since 28 December
+
+None of this is a claim about the boot failure; it is what a build host would now get
+that the tree did not give it before.
+
+- `tools/config.sh` no longer drops `shell/bc`, `shell/cc`, `windows` and `lib` from the
+  package. Its destination for that second group was assigned to itself, so it was empty,
+  and the globs were quoted, so `cp` looked for a file literally named `shell/bc/*`. Every
+  copy failed without a word. A package built from this tree before that fix is missing
+  those four.
+- `tools/config.sh` now names a source directory that is not in the tree (`daemon`,
+  `libcoreui`, `posic`, `server/*` live in the assembled tree, not here) instead of
+  skipping it silently.
+- `tools/update_status.sh` writes a version containing `&` or `/` as itself. Before, the
+  `&` was substituted with the matched line and the file came out as
+  `BUILD_VERSION=3.0.6BUILD_VERSION=3.0.5beta`, and a `/` made `sed` fail while the script
+  still printed that it had updated the value.
+- `tools/build_version.sh` puts the tens of minutes in the build stamp. It was computed as
+  `minute / 100`, always 0, so every build in an hour carried the same stamp.
+
+Each has a check under `tools/test_config_copy.sh`, `tools/test_update_status.sh` and
+`tools/test_build_version.sh`; all three pass on a clean checkout of `main`.
+
 ## What is known about the failure
 
 - The live session comes up, and the login/desktop chain (`lingmo-dm` autologin ->
