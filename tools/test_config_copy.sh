@@ -47,6 +47,20 @@ check "core32 goes to the spcase tree" "yes" "$([ -d buildpkg_spcase/lingmo-work
 # checked: none of them may report a failure.
 check "no source copy failed" "0" "$(grep -Ec "cannot stat '(shell|windows|lib)/" out.txt)"
 
+# A source directory that is not in this tree has to be named: cp used to fail without a
+# word, so the package was quietly missing whatever was not there.
+MISSING="$(mktemp -d)"
+mkdir -p "$MISSING/core" "$MISSING/shell/bc" "$MISSING/windows" "$MISSING/lib" "$MISSING/core32" "$MISSING/bin"
+echo x > "$MISSING/core/core.txt"; echo x > "$MISSING/shell/bc/bc.txt"
+printf '#!/bin/sh\nexit 0\n' > "$MISSING/bin/apt"
+printf '#!/bin/sh\nexit 0\n' > "$MISSING/bin/dpkg-buildpackage"
+chmod +x "$MISSING/bin/"*
+cp "$SRC" "$MISSING/config.sh"
+( cd "$MISSING" && PATH="$MISSING/bin:$PATH" bash config.sh > out.txt 2>&1 )
+check "a missing source directory is named" "yes" "$(grep -q '缺少目录 daemon' "$MISSING/out.txt" && echo yes || echo no)"
+check "and the ones that are there still copy" "yes" "$([ -e "$MISSING/buildpkg/core.txt" ] && [ -e "$MISSING/buildpkg/bc.txt" ] && echo yes || echo no)"
+rm -rf "$MISSING"
+
 echo ""
 echo "$passed/$((passed + failed)) config-copy checks passed"
 [ "$failed" -eq 0 ]
