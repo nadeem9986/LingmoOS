@@ -15,6 +15,13 @@ DEST_DIR="buildpkg"
 SPCASE_BUILD_DIR="buildpkg_spcase"
 
 for dir in "${SRC_DIRS[@]}"; do
+   # 这个仓库里只有一部分目录（core、fm、boot/splash/BootScreen 等），daemon、libcoreui、
+   # posic、server/* 要在装配后的树里才有。cp 失败时什么也不说，打出来的包就会少东西，
+   # 所以缺哪个目录要说出名字。
+   if [ ! -e "$dir" ]; then
+      echo "警告: 缺少目录 $dir，包里不会有它"
+      continue
+   fi
    cp -rL "$dir" "$DEST_DIR"
 done
 
