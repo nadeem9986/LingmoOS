@@ -26,13 +26,19 @@ SRC_OTHER_DIRS=(
     "lib/*"
 )
 
-DEST_O_DIR="$DEST_O_DIR"
-SPCASE_BUILD_DIR="$SPCASE_BUILD_DIR"
+# 第二组目录也要进 buildpkg：原来这里把 DEST_O_DIR 赋给了它自己，变量一直是空的，
+# 每一次 cp 都失败，shell/bc、shell/cc、windows 和 lib 从来没有进过包，而脚本
+# 既不报错也不停止。赋值改成真正的目标目录，复制失败时说出来并退出。
+DEST_O_DIR="$DEST_DIR"
 
 rsync -av --relative "${SRC_OTHER_DIRS[0]}" "$SPCASE_BUILD_DIR"
 
 for dir in "${SRC_OTHER_DIRS[@]:1}"; do
-    cp -r "$dir" "$DEST_O_DIR"
+    # 数组里存的是通配符（shell/bc/*），加了引号传给 cp 就是字面量，cp 永远找不到它。
+    # 先让 shell 展开，再逐个复制。
+    for f in $dir; do
+        cp -r "$f" "$DEST_O_DIR" || { echo "错误: 复制失败 $f"; exit 1; }
+    done
 done
 
 ls buildpkg/
