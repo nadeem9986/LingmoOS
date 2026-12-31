@@ -55,6 +55,14 @@ install has been attempted, so nothing below is a claim about how an image behav
   `tools/build_version.sh` are loaded relative to the script, `variant_config_dir()`
   resolves the `variant-default` pointer to `variant-everything`, an unknown variant
   exits non-zero, and non-default image names keep their hyphen.
+- **The layer list, across the two repositories** (stage 6, partly): the hook's `ORDER`
+  and Calamares' `unpackfs.conf` agree on all nine layers (system firmware kernel desktop
+  lingmo apps vendor device misc), on the directory `core.lm` and on the module name
+  `core`. That agreement is now checked rather than trusted: `tools/check_layer_names.sh`
+  reads both files and fails on a layer one side has and the other does not, or on a
+  different directory, and `tools/test_layer_names.sh` covers each of those drifts, 10/10.
+  What this does not cover is whether Calamares actually installs the unpacked layers
+  correctly, which needs the machine.
 - **Package names against trixie** (`package-lists/`): every name in
   `hardware-support.list.chroot` (22: firmware, X11, wireless) resolves in trixie, checked
   against `packages.debian.org/trixie/<name>` on 31 Dec 2026. Two names in
