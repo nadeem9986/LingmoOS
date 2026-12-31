@@ -8,7 +8,7 @@ install has been attempted, so nothing below is a claim about how an image behav
 
 | Stage | Area | State |
 |---|---|---|
-| 1 | Build scripts: file modes, path resolution, variant pointers, debootstrap options | variant pointer, script paths and debootstrap options fixed; `build.sh` still committed non-executable |
+| 1 | Build scripts: file modes, path resolution, variant pointers, debootstrap options | variant pointer, script paths, debootstrap options and hook modes fixed; `build.sh` itself still committed non-executable |
 | 2 | Live image contents: package lists, Xwayland, firmware, locale | Xwayland fixed; every package name now resolved against the configured archives; firmware/locale not audited |
 | 3 | Layer images: hook producing `core.lm/*.img` and the module manifest | default fixed; hook mode is not the defect it was reported as; not run |
 | 4 | Boot: GRUB, kernel/initrd, `live-media-path`, `module=core` | not audited |
@@ -111,7 +111,20 @@ install has been attempted, so nothing below is a claim about how an image behav
 `./build.sh` fails with "Permission denied" on a fresh checkout. This is a real
 usability defect for anyone building by hand; it is not a build defect once anything
 chmods the file, and it says nothing about the image. The GitHub web editor cannot set
-the executable bit, so this needs a real `git push` with a mode change.
+the executable bit, so this needs a real `git push` with a mode change. Until then run it
+as `bash build.sh`.
+
+The hooks under `lingmo-config/common/hooks/live/` had the same missing bit, and there
+the effect is worse: `git ls-files -s` reports 100644 for `20-make-layer-images.binary`
+and `lingmo-hacks.chroot`, and live-build runs a hook only when it is executable. A
+skipped layer hook leaves the medium with a single `filesystem.squashfs` while GRUB boots
+with `module=core live-media-path=core.lm` and Calamares' `unpackfs.conf` needs the
+`core.lm/*.img` layers: live boot survives, the install does not. That half is fixed in
+the tree without needing a push - `tools/ensure_hook_modes.sh` sets the bit on every file
+under `*/hooks/*` that lost it, and `build.sh` runs it before `lb config`. Verified
+against this tree: both hooks were 644, running the script made both executable, and
+`tools/test_hook_modes.sh` covers the fix, the file it must leave alone, the second run
+that finds nothing and the wrong-path error, 9/9. Not exercised by a real build.
 
 ## Not audited, and what would settle each
 
