@@ -6,6 +6,9 @@ set -e
 set -o pipefail # Bashism
 
 source "$(dirname "$0")/../tools/build_version.sh"
+# The repository root, resolved once here: the build changes directory before it runs
+# live-build, so a path relative to $0 stops meaning what it did.
+REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 
 # Lingmo's default values
 LINGMO_DIST="trixie"
@@ -404,6 +407,9 @@ set +e
 case "$IMAGE_TYPE" in
 live)
   debug "Stage 1/2 - Config"
+  # A hook that is not executable is skipped by live-build, and then the medium has no
+  # layer images to install from. The bit is set here, before lb config copies the hooks.
+  run_and_log bash "$REPO_ROOT/tools/ensure_hook_modes.sh"
   run_and_log lb config -a $LINGMO_ARCH $LINGMO_CONFIG_OPTS "$@"
   [ $? -eq 0 ] || failure
 
