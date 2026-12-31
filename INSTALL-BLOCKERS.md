@@ -55,6 +55,14 @@ install has been attempted, so nothing below is a claim about how an image behav
   `tools/build_version.sh` are loaded relative to the script, `variant_config_dir()`
   resolves the `variant-default` pointer to `variant-everything`, an unknown variant
   exits non-zero, and non-default image names keep their hyphen.
+- **Package names against trixie** (`package-lists/`): every name in
+  `hardware-support.list.chroot` (22: firmware, X11, wireless) resolves in trixie, checked
+  against `packages.debian.org/trixie/<name>` on 31 Dec 2026. Two names in
+  `linux-headers.list.chroot` did not: `linux-headers-686-pae` (i386) and
+  `linux-headers-marvell` (armel), and trixie has no `linux-image-686-pae` either, so both
+  blocks are removed rather than left to fail an i386 or armel build at apt. The amd64,
+  arm64 and armhf names all resolve. Only names are checked, not their dependencies or the
+  packages they pull in.
 - **Xwayland in the live image** (`package-lists/hardware-support.list.chroot`):
   `xwayland` and `x11-xserver-utils` are declared explicitly, because
   `--apt-recommends false` was dropping the X11 server Calamares needs when it runs as
