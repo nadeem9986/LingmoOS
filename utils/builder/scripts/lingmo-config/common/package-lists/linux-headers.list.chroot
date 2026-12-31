@@ -7,9 +7,9 @@
 # Install the toolchain in the target chroot, not just the CI host container.
 build-essential
 
-#if ARCHITECTURES i386
-linux-headers-686-pae
-#endif
+# The i386 block is gone: trixie ships no i386 kernel, so linux-image-686-pae and
+# linux-headers-686-pae are not in the archive (packages.debian.org/trixie/<name> answers
+# 404, checked 31 Dec 2026) and apt would stop the build on the first name it cannot find.
 #if ARCHITECTURES amd64
 # Compiler used to build 6.18.62-lingmo.
 gcc-14
@@ -19,9 +19,8 @@ linux-headers-amd64
 #if ARCHITECTURES arm64
 linux-headers-arm64
 #endif
-#if ARCHITECTURES armel
-linux-headers-marvell
-#endif
+# The armel block is gone for the same reason: linux-headers-marvell is not in trixie
+# either, so an armel build would stop at the same place.
 #if ARCHITECTURES armhf
 linux-headers-armmp
 linux-headers-armmp-lpae
