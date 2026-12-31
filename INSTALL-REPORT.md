@@ -30,6 +30,13 @@ that the tree did not give it before.
 - `tools/build_version.sh` puts the tens of minutes in the build stamp. It was computed as
   `minute / 100`, always 0, so every build in an hour carried the same stamp.
 
+- `tools/check_packages.sh` checks every package name in the build's lists against the
+  Debian indexes the build uses, so a name that has left the archive is found before a
+  build rather than hours into one. Two such names (`linux-headers-686-pae`,
+  `linux-headers-marvell`) were found by hand on 31 December and are gone from the lists;
+  run against trixie (main, contrib, non-free, non-free-firmware, amd64) the check reports
+  every name in this tree as present. `tools/test_check_packages.sh` checks the checker.
+
 Each has a check under `tools/test_config_copy.sh`, `tools/test_update_status.sh` and
 `tools/test_build_version.sh`; all three pass on a clean checkout of `main`.
 
