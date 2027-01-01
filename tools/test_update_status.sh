@@ -44,6 +44,13 @@ check "a status code is written" "1" "$(value_of AUTO_BUILD_STATUS_LINGMO_PKG)"
 bash update_status.sh -p software_status 9 >/dev/null 2>&1
 check "a status code outside 0-4 is refused" "1" "$(value_of AUTO_BUILD_STATUS_LINGMO_PKG)"
 
+# getopts stops at the first argument that is not an option, and the -p status code is
+# written as a bare argument after the type. Everything after it was dropped without a
+# word, so a build that set its status and its version in one call kept the old version.
+bash update_status.sh -p software_status 2 -v 4.0.0 >/dev/null
+check "an option after the status code is still read" "4.0.0" "$(value_of BUILD_VERSION)"
+check "and the status code from the same call is written" "2" "$(value_of AUTO_BUILD_STATUS_LINGMO_PKG)"
+
 bash update_status.sh -v '1.0' >/dev/null
 check "one key updated twice keeps one line" "1" "$(grep -c '^BUILD_VERSION=' get_status.build.sa)"
 
