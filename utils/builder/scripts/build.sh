@@ -410,6 +410,13 @@ live)
   # A hook that is not executable is skipped by live-build, and then the medium has no
   # layer images to install from. The bit is set here, before lb config copies the hooks.
   run_and_log bash "$REPO_ROOT/tools/ensure_hook_modes.sh"
+  # The layer list the hook writes and the list Calamares unpacks live in two repositories.
+  # When they disagree the medium still builds, and then fails on the machine that installs
+  # it. The check reads two files, so it runs here, before hours of building.
+  if ! run_and_log bash "$REPO_ROOT/tools/check_layer_names.sh"; then
+    echo "The layer lists do not agree. Run tools/check_layer_names.sh to see where." >&2
+    failure
+  fi
   run_and_log lb config -a $LINGMO_ARCH $LINGMO_CONFIG_OPTS "$@"
   [ $? -eq 0 ] || failure
 
