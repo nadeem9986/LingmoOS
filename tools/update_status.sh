@@ -42,6 +42,11 @@ while getopts ":p:v:t:a:s:e:d:n:" opt; do
             fi
             CONFIG_KEY="${CONFIG_MAP[$CONFIG_TYPE]}"
             CONFIG_VALUE="${!OPTIND}"
+            # The status code is written as a bare argument after the type, and getopts
+            # stops at the first argument that is not an option: without stepping past it,
+            # every option after -p was dropped in silence, so
+            # "-p software_status 2 -v 4.0.0" set the status and kept the old version.
+            OPTIND=$((OPTIND + 1))
             if [[ ! "$CONFIG_VALUE" =~ ^[0-4]$ ]]; then
                 echo "错误: 状态值必须是 0（成功）、1（构建中）、2（失败）、3（等待）或 4（紧急暂停）。"
                 exit 1
