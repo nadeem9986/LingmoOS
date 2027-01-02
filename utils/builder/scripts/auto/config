@@ -144,6 +144,16 @@ if [ -n "$enable_pu" ]; then
 fi
 
 # Lingmo 定制：# Lingmo：security 源走 CDN（security.debian.org 是单点，CI 上常抽风），并加下载重试
+# 介质里放的是分层根文件系统（core.lm/*.img）时，live-boot 要靠 live-media-path 和
+# module 找到它。关掉分层（LINGMO_LAYERED_ROOTFS=no，build.sh 里写着可以这样做）时介质
+# 里只有单个 filesystem.squashfs，引导参数却仍然指着 core.lm：live-boot 会去找一个不
+# 存在的目录，镜像起不来。两个设置必须一起变。
+if [ "${LINGMO_LAYERED_ROOTFS:-yes}" = "yes" ]; then
+	lingmo_live_append="live-media-path=${LB_LIVE_DIR:-core.lm} module=${LINGMO_LAYER_MODULE:-core}"
+else
+	lingmo_live_append=""
+fi
+
 lb config noauto \
 	--apt-indices=false \
 	--distribution "$dist" \
@@ -170,7 +180,7 @@ lb config noauto \
 	--memtest memtest86+ \
 	--mirror-chroot-security "http://deb.debian.org/debian-security" \
 	--mirror-binary-security "http://deb.debian.org/debian-security" \
-	--bootappend-live "boot=live components quiet splash noeject username=lingmo hostname=lingmo live-media-path=${LB_LIVE_DIR:-core.lm} module=${LINGMO_LAYER_MODULE:-core}" \
+	--bootappend-live "boot=live components quiet splash noeject username=lingmo hostname=lingmo $lingmo_live_append" \
  \
 	--bootappend-live-failsafe "boot=live components username=lingmo hostname=lingmo noeject memtest noapic noapm nodma nomce nolapic nomodeset nosmp nosplash vga=normal" \
 	--bootappend-install "net.ifnames=0" \
